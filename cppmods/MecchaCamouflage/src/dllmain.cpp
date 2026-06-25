@@ -4178,11 +4178,11 @@ namespace
                                              int width,
                                              int height) -> std::vector<RenderTargetImage>
     {
-        const std::array<const CharType*, 4> function_paths{
+        // === SPEED PATCH: only the Raw readback paths (the selected backend is
+        //     ReadRenderTargetRaw). Halves GPU readbacks (12 -> 6) per F10. ===
+        const std::array<const CharType*, 2> function_paths{
             STR("/Script/Engine.KismetRenderingLibrary:ReadRenderTargetRaw"),
-            STR("/Script/Engine.RenderingLibrary:ReadRenderTargetRaw"),
-            STR("/Script/Engine.KismetRenderingLibrary:ReadRenderTarget"),
-            STR("/Script/Engine.RenderingLibrary:ReadRenderTarget")};
+            STR("/Script/Engine.RenderingLibrary:ReadRenderTargetRaw")};
 
         std::vector<RenderTargetImage> images{};
         images.reserve(function_paths.size() * 3);
@@ -4314,7 +4314,7 @@ namespace
                                      const Unreal::FRotator* rotation_override = nullptr,
                                      const std::vector<ScreenHitSample>* calibration_samples = nullptr,
                                      const ScreenTransform* calibration_base_transform = nullptr,
-                                     int calibration_limit = 128) -> TimedCaptureImage
+                                     int calibration_limit = 48) -> TimedCaptureImage
     {
         TimedCaptureImage result{};
         result.image.width = rt_width;
@@ -7430,17 +7430,12 @@ namespace
         }
 
         BrushQuerySideStats side_stats{};
-        auto side_samples = collect_brush_query_side_samples(component,
-                                                             pawn,
-                                                             mesh,
-                                                             controller,
-                                                             viewport,
-                                                             *frame,
-                                                             bulk_capture.image,
-                                                             bulk_capture.image.bulk_to_pixel_transform,
-                                                             paint_seeds,
-                                                             state,
-                                                             side_stats);
+        // === SPEED PATCH: side pass disabled (was ~57s per F10). Front paint only. ===
+        // Original side sampling preserved for reference:
+        //   auto side_samples = collect_brush_query_side_samples(component, pawn, mesh,
+        //       controller, viewport, *frame, bulk_capture.image,
+        //       bulk_capture.image.bulk_to_pixel_transform, paint_seeds, state, side_stats);
+        std::vector<ScreenHitSample> side_samples{};
         state.side_query_attempts = side_stats.attempts;
         state.side_query_success = side_stats.success;
         state.side_query_uv_hits = side_stats.uv_hits;
